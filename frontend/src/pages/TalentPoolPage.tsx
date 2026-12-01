@@ -207,6 +207,7 @@ function EditProfileModal({
       onSaved(updated);
       onClose();
     } catch {
+      // Keep the modal open so the user can retry the save.
     } finally {
       setSaving(false);
     }
@@ -309,14 +310,15 @@ export function TalentPoolPage() {
   const [editProfile, setEditProfile] = useState<UserProfile | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const data = await fetchProfiles();
-      setProfiles(data);
-      setLoaded(true);
-    } catch {
-      setError("Could not load profiles. Make sure the backend is running.");
-    }
+  const load = useCallback(() => {
+    fetchProfiles()
+      .then((data) => {
+        setProfiles(data);
+        setLoaded(true);
+      })
+      .catch(() => {
+        setError("Could not load profiles. Make sure the backend is running.");
+      });
   }, []);
 
   useEffect(() => { if (!loaded) load(); }, [loaded, load]);
@@ -343,7 +345,6 @@ export function TalentPoolPage() {
     e.preventDefault();
     setDragOver(false);
     if (e.dataTransfer.files.length) handleUpload(e.dataTransfer.files);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleRemove = async (id: string) => {
