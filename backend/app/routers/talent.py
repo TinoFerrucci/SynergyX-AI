@@ -1,14 +1,17 @@
 import json
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlmodel import Session, select
 
 from app.database import get_session
 from app.models import UserProfile
 from app.schemas import UserProfileRead, UserProfileUpdate
+from app.services.ai_errors import openai_error_to_http_exception
 from app.services.cv_parser import extract_text_from_upload, parse_cv_with_ai
 
 router = APIRouter()
+SessionDep = Annotated[Session, Depends(get_session)]
 
 
 def _profile_to_read(profile: UserProfile) -> UserProfileRead:
@@ -26,8 +29,8 @@ def _profile_to_read(profile: UserProfile) -> UserProfileRead:
 
 @router.post("/upload-cv/", response_model=UserProfileRead)
 async def upload_cv(
-    file: UploadFile = File(...),
-    session: Session = Depends(get_session),
+    file: Annotated[UploadFile, File(...)],
+    session: SessionDep,
 ):
     if not file.filename:
         raise HTTPException(status_code=400, detail="No filename provided")
@@ -36,9 +39,9 @@ async def upload_cv(
         file_bytes = await file.read()
         raw_text = extract_text_from_upload(file.filename, file_bytes)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Failed to read file: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Failed to read file: {str(e)}") from e
 
     if not raw_text.strip():
         raise HTTPException(
@@ -48,9 +51,9 @@ async def upload_cv(
     try:
         parsed = parse_cv_with_ai(raw_text)
     except ValueError as e:
-        raise HTTPException(status_code=422, detail=str(e))
+        raise HTTPException(status_code=422, detail=str(e)) from e
     except Exception as e:
-        raise HTTPException(status_code=502, detail=f"AI parsing failed: {str(e)}")
+        raise openai_error_to_http_exception(e, context="CV parsing") from e
 
     profile = UserProfile(
         full_name=parsed.full_name,
@@ -69,9 +72,9 @@ async def upload_cv(
 
 @router.get("/profiles/", response_model=list[UserProfileRead])
 def list_profiles(
+    session: SessionDep,
     skip: int = 0,
     limit: int = 100,
-    session: Session = Depends(get_session),
 ):
     statement = select(UserProfile).offset(skip).limit(limit)
     profiles = session.exec(statement).all()
@@ -79,7 +82,7 @@ def list_profiles(
 
 
 @router.get("/profiles/{profile_id}", response_model=UserProfileRead)
-def get_profile(profile_id: str, session: Session = Depends(get_session)):
+def get_profile(profile_id: str, session: SessionDep):
     profile = session.get(UserProfile, profile_id)
     if not profile:
         raise HTTPException(status_code=404, detail="Profile not found")
@@ -90,7 +93,7 @@ def get_profile(profile_id: str, session: Session = Depends(get_session)):
 def update_profile(
     profile_id: str,
     data: UserProfileUpdate,
-    session: Session = Depends(get_session),
+    session: SessionDep,
 ):
     profile = session.get(UserProfile, profile_id)
     if not profile:
@@ -114,7 +117,7 @@ def update_profile(
 
 
 @router.delete("/profiles/{profile_id}")
-def delete_profile(profile_id: str, session: Session = Depends(get_session)):
+def delete_profile(profile_id: str, session: SessionDep):
     profile = session.get(UserProfile, profile_id)
     if not profile:
         raise HTTPException(status_code=404, detail="Profile not found")

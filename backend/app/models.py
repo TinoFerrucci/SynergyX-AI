@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlmodel import Field, SQLModel
 
@@ -14,7 +14,7 @@ class UserProfile(SQLModel, table=True):
     knowledge_areas: str = Field(default="[]")
     seniority_level: str = Field(default="Unknown")
     raw_cv_text: str = Field(default="")
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class Project(SQLModel, table=True):
@@ -23,4 +23,4 @@ class Project(SQLModel, table=True):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     description: str
     desired_team_size: int = Field(default=3)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

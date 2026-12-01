@@ -1,15 +1,14 @@
-import json
 from contextlib import asynccontextmanager
 
 from dotenv import load_dotenv
-
-load_dotenv()
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.config import get_cors_origins
 from app.database import create_db_and_tables
-from app.routers import talent, projects, teams
+from app.routers import projects, talent, teams
+
+load_dotenv()
 
 
 @asynccontextmanager
@@ -27,7 +26,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000"],
+    allow_origins=get_cors_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

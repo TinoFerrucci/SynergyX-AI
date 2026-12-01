@@ -1,8 +1,9 @@
-import uuid
 from datetime import datetime
-from typing import Optional
+from typing import Literal
 
 from pydantic import BaseModel, Field
+
+TeamFocus = Literal["balanced", "speed", "quality", "innovation", "cost-effective"]
 
 
 class ParsedCV(BaseModel):
@@ -33,11 +34,11 @@ class UserProfileRead(BaseModel):
 
 
 class UserProfileUpdate(BaseModel):
-    full_name: Optional[str] = None
-    possible_roles: Optional[list[str]] = None
-    core_technologies: Optional[list[str]] = None
-    knowledge_areas: Optional[list[str]] = None
-    seniority_level: Optional[str] = None
+    full_name: str | None = None
+    possible_roles: list[str] | None = None
+    core_technologies: list[str] | None = None
+    knowledge_areas: list[str] | None = None
+    seniority_level: str | None = None
 
 
 class ProjectCreate(BaseModel):
@@ -83,7 +84,7 @@ class TeamOption(BaseModel):
 class TeamGenerationRequest(BaseModel):
     project_description: str = Field(description="Description of the project")
     team_size: int = Field(default=4, ge=2, le=15, description="Desired team size")
-    focus: str = Field(
+    focus: TeamFocus = Field(
         default="balanced",
         description="Team focus area: 'balanced', 'speed', 'quality', 'innovation', 'cost-effective'",
     )
