@@ -15,10 +15,10 @@ const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
         ref={ref}
         id={id}
         className={cn(
-          "w-full rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-text placeholder:text-text-tertiary resize-none leading-relaxed",
-          "focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent",
-          "transition-shadow duration-150",
-          error && "border-red focus:ring-red/20 focus:border-red",
+          "w-full resize-none rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm leading-relaxed text-text placeholder:text-text-tertiary",
+          "transition-colors duration-150",
+          "focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15",
+          error && "border-red focus:border-red focus:ring-red/15",
           className
         )}
         {...props}

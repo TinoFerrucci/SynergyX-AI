@@ -1,155 +1,202 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import {
-  Users,
-  FolderKanban,
-  Upload,
-  Sparkles,
-  ArrowRight,
-  FileText,
-  CheckCircle2,
-} from "lucide-react";
+import { Upload, FolderKanban, ArrowRight } from "lucide-react";
 import { fetchProfiles, type UserProfile } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
-const AVATAR_COLORS = [
+const AVATAR_TONES = [
+  "bg-brand-navy/10 text-brand-navy dark:bg-white/10 dark:text-[#CBD9E6]",
   "bg-accent-subtle text-accent-text",
-  "bg-blue-subtle text-blue",
-  "bg-green-subtle text-green",
-  "bg-violet-subtle text-violet",
-  "bg-orange-subtle text-orange",
-  "bg-cyan-subtle text-cyan",
+  "bg-bg-muted text-text-secondary",
 ];
 
+function getTone(name: string) {
+  const idx = name.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0) % AVATAR_TONES.length;
+  return AVATAR_TONES[idx];
+}
+
+function getInitials(name: string) {
+  return name
+    .split(" ")
+    .filter(Boolean)
+    .map((word) => word[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
+}
+
 const STEPS = [
-  { label: "Upload CVs", desc: "Add your team members' resumes", icon: Upload },
-  { label: "Define Project", desc: "Describe what you're building", icon: FolderKanban },
-  { label: "Get Teams", desc: "AI suggests optimal configurations", icon: Sparkles },
+  {
+    label: "Upload CVs",
+    desc: "Add resumes as PDF or TXT. Each one is parsed into roles, skills, and seniority.",
+  },
+  {
+    label: "Describe the project",
+    desc: "Set the goal, stack, timeline, and the team size you need.",
+  },
+  {
+    label: "Compare teams",
+    desc: "Review three configurations with cost tiers, synergy notes, and skill gaps.",
+  },
 ];
+
+function cellBorder(index: number) {
+  return [
+    index >= 2 ? "border-t border-border md:border-t-0" : "",
+    index % 2 === 1 ? "border-l border-border" : "",
+    index > 0 ? "md:border-l md:border-border" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function ProfileSkeleton() {
+  return (
+    <div className="rounded-xl border border-border bg-surface p-4 shadow-card">
+      <div className="flex items-center gap-2.5">
+        <div className="skeleton-pulse h-9 w-9 rounded-lg bg-bg-muted" />
+        <div className="flex-1 space-y-1.5">
+          <div className="skeleton-pulse h-2.5 w-2/3 rounded bg-bg-muted" />
+          <div className="skeleton-pulse h-2 w-1/3 rounded bg-bg-muted" />
+        </div>
+      </div>
+      <div className="mt-3 flex gap-1.5">
+        <div className="skeleton-pulse h-4 w-12 rounded bg-bg-muted" />
+        <div className="skeleton-pulse h-4 w-10 rounded bg-bg-muted" />
+        <div className="skeleton-pulse h-4 w-14 rounded bg-bg-muted" />
+      </div>
+    </div>
+  );
+}
 
 export function HomePage() {
   const [profiles, setProfiles] = useState<UserProfile[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchProfiles().then(setProfiles).catch(() => {});
+    fetchProfiles()
+      .then(setProfiles)
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
-  const techCount = profiles.reduce((a, p) => a + p.core_technologies.length, 0);
-  const roleCount = new Set(profiles.flatMap((p) => p.possible_roles)).size;
+  const skillsCount = profiles.reduce((sum, profile) => sum + profile.core_technologies.length, 0);
+  const rolesCount = new Set(profiles.flatMap((profile) => profile.possible_roles)).size;
+  const isReady = profiles.length > 0;
+
+  const metrics = [
+    { label: "Profiles", value: profiles.length },
+    { label: "Skills", value: skillsCount },
+    { label: "Roles", value: rolesCount },
+  ];
 
   return (
-    <div className="space-y-8">
-      <div className="rounded-xl border border-border bg-surface shadow-card overflow-hidden">
-        <div className="flex items-stretch">
-          <div className="flex-1 p-8">
-            <div className="flex items-center gap-2.5 mb-4">
-              <img src="/logo.png" alt="SynergyX" className="h-8 w-8 object-contain" />
-              <Badge variant="accent">AI-Powered</Badge>
-            </div>
-            <h1 className="text-2xl font-semibold text-text tracking-tight">
-              Build the right team<br />
-              for <span className="brand-text">any project</span>
-            </h1>
-            <p className="text-sm text-text-secondary mt-2.5 max-w-md leading-relaxed">
-              SynergyX analyzes your talent pool with embeddings and LLMs to suggest
-              optimal team configurations with cost tiers and synergy analysis.
-            </p>
-            <div className="flex items-center gap-3 mt-6">
-              <Link to="/talent">
-                <Button size="lg">
-                  <Upload size={16} />
-                  Upload CVs
-                </Button>
-              </Link>
-              <Link to="/projects">
-                <Button variant="secondary" size="lg">
-                  <Sparkles size={16} />
-                  Generate Teams
-                </Button>
-              </Link>
-            </div>
+    <div>
+      <header className="max-w-2xl">
+        <h1 className="text-3xl font-semibold leading-[1.12] tracking-[-0.03em] text-text sm:text-[34px]">
+          Assemble balanced teams from your talent pool.
+        </h1>
+        <p className="mt-3 max-w-xl text-sm leading-relaxed text-text-secondary">
+          SynergyX reads your CVs, maps each person's skills and roles, and proposes team configurations
+          with cost and synergy notes.
+        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Link to="/talent">
+            <Button size="lg">
+              <Upload size={16} />
+              Upload CVs
+            </Button>
+          </Link>
+          <Link to="/projects">
+            <Button variant="secondary" size="lg">
+              <FolderKanban size={16} />
+              Open Team Builder
+            </Button>
+          </Link>
+        </div>
+      </header>
+
+      <div className="mt-10 grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-surface md:grid-cols-4">
+        {metrics.map((metric, index) => (
+          <div key={metric.label} className={`px-5 py-5 ${cellBorder(index)}`}>
+            <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-text-tertiary">{metric.label}</p>
+            <p className="mt-2 text-2xl font-semibold tracking-tight tabular-nums text-text">{metric.value}</p>
           </div>
-          <div className="hidden lg:flex items-center justify-center w-72 brand-gradient p-8">
-            <img src="/logo.png" alt="SynergyX" className="h-32 w-32 object-contain opacity-90" />
+        ))}
+        <div className={`px-5 py-5 ${cellBorder(metrics.length)}`}>
+          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-text-tertiary">Pool status</p>
+          <div className="mt-2 flex items-center gap-2">
+            <span
+              className={`h-2 w-2 rounded-full ${isReady ? "bg-green" : "bg-border-strong"}`}
+              aria-hidden="true"
+            />
+            <span className="text-sm font-medium text-text">{isReady ? "Ready" : "Empty"}</span>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {[
-          { label: "Profiles", value: profiles.length, icon: Users, color: "text-accent" },
-          { label: "Skills", value: techCount, icon: FileText, color: "text-blue" },
-          { label: "Roles", value: roleCount, icon: FolderKanban, color: "text-violet" },
-          { label: "Status", value: profiles.length > 0 ? "Ready" : "Empty", icon: CheckCircle2, color: profiles.length > 0 ? "text-green" : "text-text-tertiary" },
-        ].map((s) => (
-          <Card key={s.label} hover padding={false}>
-            <div className="p-4">
-              <div className="flex items-center justify-between mb-2">
-                <s.icon size={14} className="text-text-tertiary" />
-                <span className="text-[9px] font-medium text-text-tertiary uppercase tracking-wider">{s.label}</span>
-              </div>
-              <p className={`text-xl font-semibold ${s.color}`}>{s.value}</p>
-            </div>
-          </Card>
-        ))}
-      </div>
-
-      <div>
-        <h2 className="text-sm font-semibold text-text mb-4">How it works</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {STEPS.map((step, i) => (
-            <div key={step.label} className="flex items-start gap-3 p-4 rounded-xl border border-border bg-surface shadow-card animate-fade-in" style={{ animationDelay: `${i * 80}ms` }}>
-              <div className="w-8 h-8 rounded-lg bg-bg-subtle border border-border flex items-center justify-center flex-shrink-0">
-                <span className="text-xs font-semibold text-text-secondary">{String(i + 1).padStart(2, "0")}</span>
-              </div>
-              <div className="flex-1">
-                <p className="text-sm font-medium text-text">{step.label}</p>
-                <p className="text-xs text-text-tertiary mt-0.5">{step.desc}</p>
+      <section className="mt-12 border-t border-border pt-8">
+        <h2 className="text-sm font-semibold text-text">How it works</h2>
+        <div className="mt-5 grid gap-6 sm:grid-cols-3">
+          {STEPS.map((step, index) => (
+            <div key={step.label} className="flex gap-4">
+              <span className="font-mono text-xs tabular-nums text-accent">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <div>
+                <h3 className="text-sm font-medium text-text">{step.label}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-text-secondary">{step.desc}</p>
               </div>
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
-      {profiles.length > 0 && (
-        <div>
-          <div className="flex items-center justify-between mb-3">
+      {(loading || profiles.length > 0) && (
+        <section className="mt-12">
+          <div className="flex items-baseline justify-between">
             <h2 className="text-sm font-semibold text-text">Recent profiles</h2>
-            <Link to="/talent" className="text-xs text-accent hover:underline flex items-center gap-1">
-              View all <ArrowRight size={10} />
+            <Link
+              to="/talent"
+              className="inline-flex items-center gap-1 rounded text-xs font-medium text-accent-text transition-colors hover:text-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            >
+              View all <ArrowRight size={12} />
             </Link>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-            {profiles.slice(0, 4).map((p) => {
-              const cIdx = p.full_name.split("").reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_COLORS.length;
-              return (
-                <Card key={p.id} hover padding={false}>
-                  <div className="p-4">
-                    <div className="flex items-center gap-2.5">
-                      <div className={`w-8 h-8 rounded-md flex items-center justify-center text-[10px] font-semibold flex-shrink-0 ${AVATAR_COLORS[cIdx]}`}>
-                        {p.full_name.split(" ").filter(Boolean).map((w) => w[0]).join("").toUpperCase().slice(0, 2)}
+
+          <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+            {loading
+              ? Array.from({ length: 4 }).map((_, index) => <ProfileSkeleton key={index} />)
+              : profiles.slice(0, 4).map((profile, index) => (
+                  <div key={profile.id} className="animate-fade-in" style={{ animationDelay: `${index * 60}ms` }}>
+                    <Card hover padding={false} className="h-full">
+                      <div className="p-4">
+                        <div className="flex items-center gap-2.5">
+                          <div
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[11px] font-semibold ${getTone(profile.full_name)}`}
+                          >
+                            {getInitials(profile.full_name)}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-medium text-text">{profile.full_name}</p>
+                            <p className="truncate text-[10px] text-text-tertiary">
+                              {profile.possible_roles[0] || "Unassigned"}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="mt-3 flex flex-wrap gap-1">
+                          {profile.core_technologies.slice(0, 3).map((tech) => (
+                            <Badge key={tech}>{tech}</Badge>
+                          ))}
+                        </div>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium text-text truncate">{p.full_name}</p>
-                        <p className="text-[10px] text-text-tertiary truncate">{p.possible_roles[0] || "Unknown"}</p>
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap gap-1 mt-2.5">
-                      {p.core_technologies.slice(0, 3).map((t) => (
-                        <Badge key={t} variant="default" className="text-[9px]">{t}</Badge>
-                      ))}
-                      {p.core_technologies.length > 3 && (
-                        <Badge variant="default" className="text-[9px]">+{p.core_technologies.length - 3}</Badge>
-                      )}
-                    </div>
+                    </Card>
                   </div>
-                </Card>
-              );
-            })}
+                ))}
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

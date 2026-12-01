@@ -16,9 +16,9 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         id={id}
         className={cn(
           "w-full rounded-lg border border-border bg-surface px-3.5 py-2 text-sm text-text placeholder:text-text-tertiary",
-          "focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent",
-          "transition-shadow duration-150",
-          error && "border-red focus:ring-red/20 focus:border-red",
+          "transition-colors duration-150",
+          "focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15",
+          error && "border-red focus:border-red focus:ring-red/15",
           className
         )}
         {...props}

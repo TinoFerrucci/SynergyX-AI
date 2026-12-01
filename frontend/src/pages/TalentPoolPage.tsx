@@ -23,41 +23,74 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 
-const seniorityMap: Record<string, { variant: "green" | "blue" | "orange" | "violet" | "amber"; label: string }> = {
-  junior: { variant: "green", label: "Junior" },
-  "mid-level": { variant: "blue", label: "Mid-Level" },
-  mid: { variant: "blue", label: "Mid-Level" },
-  senior: { variant: "orange", label: "Senior" },
-  lead: { variant: "violet", label: "Lead" },
+type BadgeTone = "default" | "accent" | "green" | "amber" | "red";
+
+const seniorityMap: Record<string, { variant: BadgeTone; label: string }> = {
+  junior: { variant: "default", label: "Junior" },
+  "mid-level": { variant: "default", label: "Mid-Level" },
+  mid: { variant: "default", label: "Mid-Level" },
+  senior: { variant: "accent", label: "Senior" },
+  lead: { variant: "accent", label: "Lead" },
   principal: { variant: "amber", label: "Principal" },
   staff: { variant: "amber", label: "Staff" },
 };
 
 function getSeniority(level: string) {
-  return seniorityMap[level.toLowerCase().trim()] || { variant: "blue" as const, label: level };
+  return seniorityMap[level.toLowerCase().trim()] ?? { variant: "default" as const, label: level };
+}
+
+const AVATAR_TONES = [
+  "bg-brand-navy/10 text-brand-navy dark:bg-white/10 dark:text-[#CBD9E6]",
+  "bg-accent-subtle text-accent-text",
+  "bg-bg-muted text-text-secondary",
+];
+
+function getTone(name: string) {
+  const idx = name.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0) % AVATAR_TONES.length;
+  return AVATAR_TONES[idx];
 }
 
 function getInitials(name: string) {
-  return name.split(" ").filter(Boolean).map((w) => w[0]).join("").toUpperCase().slice(0, 2);
+  return name
+    .split(" ")
+    .filter(Boolean)
+    .map((word) => word[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
 }
 
-const PALETTE = [
-  "bg-accent-subtle text-accent-text",
-  "bg-blue-subtle text-blue",
-  "bg-green-subtle text-green",
-  "bg-violet-subtle text-violet",
-  "bg-orange-subtle text-orange",
-  "bg-cyan-subtle text-cyan",
-  "bg-amber-subtle text-amber",
-  "bg-red-subtle text-red",
-];
-
-function getColor(s: string) {
-  const idx = s.split("").reduce((a, c) => a + c.charCodeAt(0), 0) % PALETTE.length;
-  return PALETTE[idx];
-}
+const FIELD_FOCUS =
+  "focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15";
 
 type SortKey = "name" | "seniority" | "roles" | "tech";
+
+function ProfileSkeleton() {
+  return (
+    <div className="rounded-xl border border-border bg-surface p-5 shadow-card">
+      <div className="flex items-start gap-3">
+        <div className="skeleton-pulse h-10 w-10 rounded-lg bg-bg-muted" />
+        <div className="flex-1 space-y-2">
+          <div className="skeleton-pulse h-3 w-1/2 rounded bg-bg-muted" />
+          <div className="skeleton-pulse h-4 w-20 rounded bg-bg-muted" />
+        </div>
+      </div>
+      <div className="mt-4 space-y-2">
+        <div className="skeleton-pulse h-2.5 w-16 rounded bg-bg-muted" />
+        <div className="flex gap-1.5">
+          <div className="skeleton-pulse h-5 w-20 rounded-md bg-bg-muted" />
+          <div className="skeleton-pulse h-5 w-24 rounded-md bg-bg-muted" />
+        </div>
+        <div className="skeleton-pulse h-2.5 w-20 rounded bg-bg-muted" />
+        <div className="flex gap-1.5">
+          <div className="skeleton-pulse h-5 w-14 rounded-md bg-bg-muted" />
+          <div className="skeleton-pulse h-5 w-16 rounded-md bg-bg-muted" />
+          <div className="skeleton-pulse h-5 w-12 rounded-md bg-bg-muted" />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function ProfileCard({
   profile,
@@ -75,70 +108,89 @@ function ProfileCard({
 
   return (
     <div className="animate-fade-in" style={{ animationDelay: `${index * 40}ms` }}>
-      <Card hover className="relative group">
-        <div className="flex items-start gap-3 mb-3">
-          <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-semibold flex-shrink-0 ${getColor(profile.full_name)}`}>
-            {getInitials(profile.full_name)}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-semibold text-text truncate">{profile.full_name}</h3>
+      <Card hover padding={false} className="group">
+        <div className="p-5">
+          <div className="mb-3 flex items-start gap-3">
+            <div
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xs font-semibold ${getTone(profile.full_name)}`}
+            >
+              {getInitials(profile.full_name)}
             </div>
-            <div className="flex items-center gap-1.5 mt-1">
-              <Badge variant={sen.variant} dot>{sen.label}</Badge>
+            <div className="min-w-0 flex-1">
+              <h3 className="truncate text-sm font-semibold text-text">{profile.full_name}</h3>
+              <div className="mt-1 flex items-center gap-1.5">
+                <Badge variant={sen.variant} dot>
+                  {sen.label}
+                </Badge>
+              </div>
+            </div>
+            <div className="flex items-center gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100">
+              <button
+                type="button"
+                onClick={onEdit}
+                aria-label={`Edit ${profile.full_name}`}
+                className="flex h-7 w-7 items-center justify-center rounded-md text-text-tertiary transition-colors hover:bg-bg-subtle hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 cursor-pointer"
+              >
+                <Pencil size={13} />
+              </button>
+              <button
+                type="button"
+                onClick={onRemove}
+                aria-label={`Delete ${profile.full_name}`}
+                className="flex h-7 w-7 items-center justify-center rounded-md text-text-tertiary transition-colors hover:bg-red-subtle hover:text-red focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 cursor-pointer"
+              >
+                <Trash2 size={13} />
+              </button>
             </div>
           </div>
-          <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-            <button onClick={onEdit} className="w-7 h-7 flex items-center justify-center rounded-md text-text-tertiary hover:text-text hover:bg-bg-subtle transition-colors cursor-pointer">
-              <Pencil size={13} />
-            </button>
-            <button onClick={onRemove} className="w-7 h-7 flex items-center justify-center rounded-md text-text-tertiary hover:text-red hover:bg-red-subtle transition-colors cursor-pointer">
-              <Trash2 size={13} />
-            </button>
-          </div>
-        </div>
 
-        <div className="space-y-2.5">
-          <div>
-            <p className="text-[10px] font-semibold text-text-tertiary uppercase tracking-wider mb-1.5">Roles</p>
-            <div className="flex flex-wrap gap-1">
-              {profile.possible_roles.map((r) => (
-                <Badge key={r} variant="accent">{r}</Badge>
-              ))}
-            </div>
-          </div>
-          <div>
-            <p className="text-[10px] font-semibold text-text-tertiary uppercase tracking-wider mb-1.5">Technologies</p>
-            <div className="flex flex-wrap gap-1">
-              {(expanded ? profile.core_technologies : profile.core_technologies.slice(0, 6)).map((t) => (
-                <Badge key={t}>{t}</Badge>
-              ))}
-              {!expanded && profile.core_technologies.length > 6 && (
-                <Badge variant="default">+{profile.core_technologies.length - 6}</Badge>
-              )}
-            </div>
-          </div>
-          {expanded && (
+          <div className="space-y-2.5">
             <div>
-              <p className="text-[10px] font-semibold text-text-tertiary uppercase tracking-wider mb-1.5">Knowledge</p>
+              <p className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-text-tertiary">Roles</p>
               <div className="flex flex-wrap gap-1">
-                {profile.knowledge_areas.map((a) => (
-                  <Badge key={a} variant="blue">{a}</Badge>
+                {profile.possible_roles.map((role) => (
+                  <Badge key={role}>{role}</Badge>
                 ))}
               </div>
             </div>
+            <div>
+              <p className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-text-tertiary">
+                Technologies
+              </p>
+              <div className="flex flex-wrap gap-1">
+                {(expanded ? profile.core_technologies : profile.core_technologies.slice(0, 6)).map((tech) => (
+                  <Badge key={tech}>{tech}</Badge>
+                ))}
+                {!expanded && profile.core_technologies.length > 6 && (
+                  <Badge>+{profile.core_technologies.length - 6}</Badge>
+                )}
+              </div>
+            </div>
+            {expanded && (
+              <div>
+                <p className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-text-tertiary">
+                  Knowledge
+                </p>
+                <div className="flex flex-wrap gap-1">
+                  {profile.knowledge_areas.map((area) => (
+                    <Badge key={area}>{area}</Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {(profile.core_technologies.length > 6 || profile.knowledge_areas.length > 4) && (
+            <button
+              type="button"
+              onClick={() => setExpanded(!expanded)}
+              className="mt-3 flex items-center gap-1 rounded text-xs text-text-tertiary transition-colors hover:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 cursor-pointer"
+            >
+              {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+              {expanded ? "Less" : "More"}
+            </button>
           )}
         </div>
-
-        {(profile.core_technologies.length > 6 || profile.knowledge_areas.length > 4) && (
-          <button
-            onClick={() => setExpanded(!expanded)}
-            className="mt-3 flex items-center gap-1 text-xs text-text-tertiary hover:text-text-secondary transition-colors cursor-pointer"
-          >
-            {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-            {expanded ? "Less" : "More"}
-          </button>
-        )}
       </Card>
     </div>
   );
@@ -153,7 +205,7 @@ function EditProfileModal({
   profile: UserProfile;
   open: boolean;
   onClose: () => void;
-  onSaved: (p: UserProfile) => void;
+  onSaved: (profile: UserProfile) => void;
 }) {
   const [name, setName] = useState("");
   const [seniority, setSeniority] = useState("");
@@ -164,6 +216,7 @@ function EditProfileModal({
   const [newTech, setNewTech] = useState("");
   const [newKnowledge, setNewKnowledge] = useState("");
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     if (open && profile) {
@@ -172,6 +225,7 @@ function EditProfileModal({
       setRoles([...profile.possible_roles]);
       setTechs([...profile.core_technologies]);
       setKnowledge([...profile.knowledge_areas]);
+      setSaveError(null);
     }
   }, [open, profile]);
 
@@ -196,6 +250,7 @@ function EditProfileModal({
 
   const handleSave = async () => {
     setSaving(true);
+    setSaveError(null);
     try {
       const updated = await updateProfile(profile.id, {
         full_name: name,
@@ -206,8 +261,8 @@ function EditProfileModal({
       });
       onSaved(updated);
       onClose();
-    } catch {
-      // Keep the modal open so the user can retry the save.
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "Could not save changes. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -217,34 +272,51 @@ function EditProfileModal({
     <Modal open={open} onClose={onClose} title="Edit Profile" width="max-w-xl">
       <div className="space-y-5">
         <div>
-          <label className="block text-sm font-medium text-text mb-1.5">Name</label>
+          <label className="mb-1.5 block text-sm font-medium text-text">Name</label>
           <input
             value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-lg border border-border bg-surface px-3.5 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-shadow"
+            onChange={(event) => setName(event.target.value)}
+            className={`w-full rounded-lg border border-border bg-surface px-3.5 py-2 text-sm text-text transition-colors ${FIELD_FOCUS}`}
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-text mb-1.5">Seniority</label>
+          <label className="mb-1.5 block text-sm font-medium text-text">Seniority</label>
           <select
             value={seniority}
-            onChange={(e) => setSeniority(e.target.value)}
-            className="w-full rounded-lg border border-border bg-surface px-3.5 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-shadow cursor-pointer"
+            onChange={(event) => setSeniority(event.target.value)}
+            className={`w-full cursor-pointer rounded-lg border border-border bg-surface px-3.5 py-2 text-sm text-text transition-colors ${FIELD_FOCUS}`}
           >
-            {["Junior", "Mid-Level", "Senior", "Lead", "Principal", "Staff"].map((s) => (
-              <option key={s} value={s}>{s}</option>
+            {["Junior", "Mid-Level", "Senior", "Lead", "Principal", "Staff"].map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
             ))}
           </select>
         </div>
 
         <TagEditor label="Roles" items={roles} setItems={setRoles} newItem={newRole} setNewItem={setNewRole} onAdd={addRole} />
         <TagEditor label="Technologies" items={techs} setItems={setTechs} newItem={newTech} setNewItem={setNewTech} onAdd={addTech} />
-        <TagEditor label="Knowledge Areas" items={knowledge} setItems={setKnowledge} newItem={newKnowledge} setNewItem={setNewKnowledge} onAdd={addKnowledge} />
+        <TagEditor
+          label="Knowledge Areas"
+          items={knowledge}
+          setItems={setKnowledge}
+          newItem={newKnowledge}
+          setNewItem={setNewKnowledge}
+          onAdd={addKnowledge}
+        />
 
-        <div className="flex justify-end gap-2 pt-2 border-t border-border">
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button onClick={handleSave} loading={saving}>Save Changes</Button>
+        {saveError && (
+          <div className="rounded-lg border border-red/25 bg-red-subtle px-3 py-2 text-xs text-red">{saveError}</div>
+        )}
+
+        <div className="flex justify-end gap-2 border-t border-border pt-4">
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button onClick={handleSave} loading={saving}>
+            Save changes
+          </Button>
         </div>
       </div>
     </Modal>
@@ -261,21 +333,26 @@ function TagEditor({
 }: {
   label: string;
   items: string[];
-  setItems: (v: string[]) => void;
+  setItems: (value: string[]) => void;
   newItem: string;
-  setNewItem: (v: string) => void;
+  setNewItem: (value: string) => void;
   onAdd: () => void;
 }) {
   return (
     <div>
-      <label className="block text-sm font-medium text-text mb-1.5">{label}</label>
-      <div className="flex flex-wrap gap-1.5 mb-2">
+      <label className="mb-1.5 block text-sm font-medium text-text">{label}</label>
+      <div className="mb-2 flex flex-wrap gap-1.5">
         {items.map((item) => (
-          <span key={item} className="inline-flex items-center gap-1 rounded-md bg-bg-subtle border border-border px-2 py-1 text-xs text-text">
+          <span
+            key={item}
+            className="inline-flex items-center gap-1 rounded-md border border-border bg-bg-subtle px-2 py-1 text-xs text-text"
+          >
             {item}
             <button
-              onClick={() => setItems(items.filter((i) => i !== item))}
-              className="text-text-tertiary hover:text-red cursor-pointer"
+              type="button"
+              onClick={() => setItems(items.filter((current) => current !== item))}
+              aria-label={`Remove ${item}`}
+              className="text-text-tertiary transition-colors hover:text-red focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 cursor-pointer"
             >
               <X size={10} />
             </button>
@@ -285,13 +362,19 @@ function TagEditor({
       <div className="flex gap-1.5">
         <input
           value={newItem}
-          onChange={(e) => setNewItem(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), onAdd())}
+          onChange={(event) => setNewItem(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              onAdd();
+            }
+          }}
           placeholder={`Add ${label.toLowerCase().replace(" areas", "")}...`}
-          className="flex-1 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-text placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-shadow"
+          className={`flex-1 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-text placeholder:text-text-tertiary transition-colors ${FIELD_FOCUS}`}
         />
         <Button variant="secondary" size="sm" onClick={onAdd}>
-          <Plus size={12} /> Add
+          <Plus size={12} />
+          Add
         </Button>
       </div>
     </div>
@@ -321,47 +404,50 @@ export function TalentPoolPage() {
       });
   }, []);
 
-  useEffect(() => { if (!loaded) load(); }, [loaded, load]);
+  useEffect(() => {
+    if (!loaded) load();
+  }, [loaded, load]);
 
   const handleUpload = async (files: FileList | File[]) => {
     setUploading(true);
     setError(null);
-    const arr = Array.from(files);
-    for (const f of arr) {
+    const list = Array.from(files);
+    for (const file of list) {
       try {
-        const p = await uploadCV(f);
-        setProfiles((prev) => [...prev, p]);
-        setUploadMsg(`${p.full_name} added`);
+        const profile = await uploadCV(file);
+        setProfiles((prev) => [...prev, profile]);
+        setLoaded(true);
+        setUploadMsg(`${profile.full_name} added`);
         setTimeout(() => setUploadMsg(null), 3000);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Upload failed");
+      } catch (uploadError) {
+        setError(uploadError instanceof Error ? uploadError.message : "Upload failed");
       }
     }
     setUploading(false);
     if (fileRef.current) fileRef.current.value = "";
   };
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
+  const handleDrop = (event: React.DragEvent) => {
+    event.preventDefault();
     setDragOver(false);
-    if (e.dataTransfer.files.length) handleUpload(e.dataTransfer.files);
-  }, []);
+    if (event.dataTransfer.files.length) handleUpload(event.dataTransfer.files);
+  };
 
   const handleRemove = async (id: string) => {
     await deleteProfile(id);
-    setProfiles((prev) => prev.filter((p) => p.id !== id));
+    setProfiles((prev) => prev.filter((profile) => profile.id !== id));
   };
 
   const filtered = profiles
-    .filter((p) => {
+    .filter((profile) => {
       if (!search) return true;
-      const q = search.toLowerCase();
+      const query = search.toLowerCase();
       return (
-        p.full_name.toLowerCase().includes(q) ||
-        p.possible_roles.some((r) => r.toLowerCase().includes(q)) ||
-        p.core_technologies.some((t) => t.toLowerCase().includes(q)) ||
-        p.knowledge_areas.some((a) => a.toLowerCase().includes(q)) ||
-        p.seniority_level.toLowerCase().includes(q)
+        profile.full_name.toLowerCase().includes(query) ||
+        profile.possible_roles.some((role) => role.toLowerCase().includes(query)) ||
+        profile.core_technologies.some((tech) => tech.toLowerCase().includes(query)) ||
+        profile.knowledge_areas.some((area) => area.toLowerCase().includes(query)) ||
+        profile.seniority_level.toLowerCase().includes(query)
       );
     })
     .sort((a, b) => {
@@ -371,77 +457,130 @@ export function TalentPoolPage() {
       return b.core_technologies.length - a.core_technologies.length;
     });
 
-  const techCount = profiles.reduce((a, p) => a + p.core_technologies.length, 0);
-  const roleCount = new Set(profiles.flatMap((p) => p.possible_roles)).size;
+  const techCount = profiles.reduce((sum, profile) => sum + profile.core_technologies.length, 0);
+  const roleCount = new Set(profiles.flatMap((profile) => profile.possible_roles)).size;
+
+  const headerMetrics = [
+    { label: "Profiles", value: profiles.length },
+    { label: "Skills", value: techCount },
+    { label: "Roles", value: roleCount },
+  ];
 
   return (
     <div className="space-y-6">
-      <div className="flex items-end justify-between">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-text">Talent Pool</h1>
-          <p className="text-sm text-text-secondary mt-0.5">Upload CVs and manage your talent database.</p>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-text">Talent Pool</h1>
+          <p className="mt-1 text-sm text-text-secondary">
+            Upload CVs and manage the people available for team assembly.
+          </p>
         </div>
-        {loaded && profiles.length > 0 && (
-          <div className="flex items-center gap-5 text-center">
-            <div><p className="text-lg font-semibold text-text">{profiles.length}</p><p className="text-[10px] text-text-tertiary uppercase tracking-wider">Profiles</p></div>
-            <div className="w-px h-8 bg-border" />
-            <div><p className="text-lg font-semibold text-text">{techCount}</p><p className="text-[10px] text-text-tertiary uppercase tracking-wider">Skills</p></div>
-            <div className="w-px h-8 bg-border" />
-            <div><p className="text-lg font-semibold text-text">{roleCount}</p><p className="text-[10px] text-text-tertiary uppercase tracking-wider">Roles</p></div>
+        {loaded && (
+          <div className="flex items-center gap-5">
+            {headerMetrics.map((metric, index) => (
+              <div key={metric.label} className="flex items-center gap-5">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-lg font-semibold tabular-nums text-text">{metric.value}</span>
+                  <span className="text-[10px] font-medium uppercase tracking-[0.12em] text-text-tertiary">
+                    {metric.label}
+                  </span>
+                </div>
+                {index < headerMetrics.length - 1 && (
+                  <span className="h-6 w-px bg-border" aria-hidden="true" />
+                )}
+              </div>
+            ))}
           </div>
         )}
-      </div>
+      </header>
 
       <div
-        onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDragOver(true);
+        }}
         onDragLeave={() => setDragOver(false)}
         onDrop={handleDrop}
-        className={`relative rounded-xl border-2 border-dashed transition-all duration-150 ${
-          dragOver ? "border-accent bg-accent-subtle" : "border-border hover:border-border-strong bg-surface"
+        className={`rounded-xl border border-dashed transition-colors duration-150 ${
+          dragOver ? "border-accent bg-accent-subtle/40" : "border-border-strong bg-surface hover:border-accent/60"
         }`}
       >
-        <input ref={fileRef} type="file" id="cv-upload" accept=".pdf,.txt" multiple className="hidden" onChange={(e) => e.target.files && handleUpload(e.target.files)} />
+        <input
+          ref={fileRef}
+          type="file"
+          id="cv-upload"
+          accept=".pdf,.txt"
+          multiple
+          className="hidden"
+          onChange={(event) => event.target.files && handleUpload(event.target.files)}
+        />
         {uploading ? (
           <div className="flex items-center justify-center gap-3 py-10">
-            <Loader2 className="animate-spin text-accent" size={20} />
+            <Loader2 className="animate-spin text-accent" size={18} />
             <div>
-              <p className="text-sm font-medium text-text">Parsing CV with AI...</p>
+              <p className="text-sm font-medium text-text">Parsing CV...</p>
               <p className="text-xs text-text-tertiary">Extracting skills, roles, and seniority</p>
             </div>
           </div>
         ) : (
-          <label htmlFor="cv-upload" className="flex items-center gap-4 px-6 py-5 cursor-pointer">
-            <div className="w-10 h-10 rounded-full bg-bg-subtle border border-border flex items-center justify-center flex-shrink-0">
-              <Upload size={18} className="text-text-secondary" />
+          <label htmlFor="cv-upload" className="flex cursor-pointer items-center gap-4 px-6 py-6">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-bg-subtle">
+              <Upload size={17} className="text-text-secondary" />
             </div>
             <div className="flex-1">
-              <p className="text-sm font-medium text-text">Upload CVs <span className="text-accent font-normal">or drag and drop</span></p>
-              <p className="text-xs text-text-tertiary mt-0.5">PDF or TXT. AI parses skills automatically.</p>
+              <p className="text-sm font-medium text-text">
+                Upload CVs <span className="font-normal text-text-secondary">or drag and drop</span>
+              </p>
+              <p className="mt-0.5 text-xs text-text-tertiary">PDF or TXT. Parsed into a profile automatically.</p>
             </div>
-            <div className="hidden sm:flex items-center gap-1.5 text-[10px] text-text-tertiary">
-              <span className="px-2 py-1 rounded border border-border bg-bg-subtle">PDF</span>
-              <span className="px-2 py-1 rounded border border-border bg-bg-subtle">TXT</span>
+            <div className="hidden items-center gap-1.5 sm:flex">
+              {["PDF", "TXT"].map((format) => (
+                <span
+                  key={format}
+                  className="rounded-md border border-border bg-bg-subtle px-2 py-1 font-mono text-[10px] text-text-tertiary"
+                >
+                  {format}
+                </span>
+              ))}
             </div>
           </label>
         )}
       </div>
 
-      {error && <div className="rounded-lg bg-red-subtle border border-red/20 p-3 text-sm text-red">{error}</div>}
-      {uploadMsg && <div className="rounded-lg bg-green-subtle border border-green/20 p-3 text-sm text-green">{uploadMsg}</div>}
+      {error && (
+        <div className="rounded-lg border border-red/20 bg-red-subtle px-3 py-2 text-sm text-red">{error}</div>
+      )}
+      {uploadMsg && (
+        <div className="rounded-lg border border-green/20 bg-green-subtle px-3 py-2 text-sm text-green">{uploadMsg}</div>
+      )}
 
       {profiles.length > 0 && (
         <div className="flex items-center gap-3">
           <div className="relative flex-1">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-tertiary" />
+            <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-tertiary" />
             <input
-              type="text" placeholder="Search by name, role, technology..." value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 rounded-lg border border-border bg-surface text-sm text-text placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-shadow"
+              type="text"
+              placeholder="Search by name, role, technology..."
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className={`w-full rounded-lg border border-border bg-surface py-2 pl-9 pr-9 text-sm text-text placeholder:text-text-tertiary transition-colors ${FIELD_FOCUS}`}
             />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-text-tertiary transition-colors hover:bg-bg-subtle hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 cursor-pointer"
+              >
+                <X size={13} />
+              </button>
+            )}
           </div>
           <select
-            value={sortBy} onChange={(e) => setSortBy(e.target.value as SortKey)}
-            className="rounded-lg border border-border bg-surface px-3 py-2 text-xs text-text-secondary focus:outline-none focus:ring-2 focus:ring-accent/20 cursor-pointer"
+            value={sortBy}
+            onChange={(event) => setSortBy(event.target.value as SortKey)}
+            aria-label="Sort profiles"
+            className={`cursor-pointer rounded-lg border border-border bg-surface px-3 py-2 text-xs text-text-secondary transition-colors ${FIELD_FOCUS}`}
           >
             <option value="name">Name</option>
             <option value="seniority">Seniority</option>
@@ -451,29 +590,45 @@ export function TalentPoolPage() {
         </div>
       )}
 
+      {!loaded && !error && profiles.length === 0 && (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <ProfileSkeleton key={index} />
+          ))}
+        </div>
+      )}
+
       {filtered.length > 0 && (
         <div>
-          <p className="text-xs text-text-tertiary mb-3">{filtered.length} of {profiles.length} profiles</p>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-            {filtered.map((p, i) => (
-              <ProfileCard key={p.id} profile={p} onRemove={() => handleRemove(p.id)} onEdit={() => setEditProfile(p)} index={i} />
+          <p className="mb-3 text-xs tabular-nums text-text-tertiary">
+            {filtered.length} of {profiles.length} profiles
+          </p>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {filtered.map((profile, index) => (
+              <ProfileCard
+                key={profile.id}
+                profile={profile}
+                onRemove={() => handleRemove(profile.id)}
+                onEdit={() => setEditProfile(profile)}
+                index={index}
+              />
             ))}
           </div>
         </div>
       )}
 
       {loaded && profiles.length === 0 && (
-        <div className="text-center py-16">
-          <div className="w-14 h-14 rounded-xl bg-bg-subtle border border-border flex items-center justify-center mx-auto mb-3">
+        <div className="py-16 text-center">
+          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-xl border border-border bg-bg-subtle">
             <FileText size={24} className="text-text-tertiary" />
           </div>
           <p className="text-sm font-medium text-text-secondary">No profiles yet</p>
-          <p className="text-xs text-text-tertiary mt-0.5">Upload a CV to get started</p>
+          <p className="mt-0.5 text-xs text-text-tertiary">Upload a CV to get started</p>
         </div>
       )}
 
       {loaded && profiles.length > 0 && filtered.length === 0 && search && (
-        <div className="text-center py-12 text-text-tertiary text-sm">No profiles matching "{search}"</div>
+        <div className="py-12 text-center text-sm text-text-tertiary">No profiles matching "{search}"</div>
       )}
 
       {editProfile && (
@@ -482,7 +637,7 @@ export function TalentPoolPage() {
           open={!!editProfile}
           onClose={() => setEditProfile(null)}
           onSaved={(updated) => {
-            setProfiles((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+            setProfiles((prev) => prev.map((profile) => (profile.id === updated.id ? updated : profile)));
             setEditProfile(null);
           }}
         />
