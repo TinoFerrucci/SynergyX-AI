@@ -1,9 +1,9 @@
 import io
-import json
 
-from PyPDF2 import PdfReader
 from openai import OpenAI
+from PyPDF2 import PdfReader
 
+from app.config import get_openai_model
 from app.schemas import ParsedCV
 
 SYSTEM_PROMPT = """You are an expert HR Recruiter and Talent Analyst. Your task is to analyze a candidate's CV/resume and extract structured information.
@@ -43,7 +43,7 @@ def parse_cv_with_ai(raw_text: str) -> ParsedCV:
     client = OpenAI()
 
     response = client.responses.parse(
-        model="gpt-5.4",
+        model=get_openai_model(),
         input=[
             {"role": "system", "content": SYSTEM_PROMPT},
             {

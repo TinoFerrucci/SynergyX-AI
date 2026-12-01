@@ -3,10 +3,10 @@ import json
 import numpy as np
 from openai import OpenAI
 
+from app.config import get_openai_embedding_model, get_openai_model
 from app.schemas import (
     CandidateForMatching,
     TeamGenerationResponse,
-    TeamOption,
 )
 
 MATCHING_SYSTEM_PROMPT = """You are an expert team-building consultant. Your task is to assemble the best possible teams for a given project.
@@ -46,9 +46,6 @@ IMPORTANT:
 - Cost tiers must reflect the actual seniority mix
 """
 
-EMBEDDING_MODEL = "text-embedding-3-small"
-
-
 def _cosine_similarity(a: np.ndarray, b: np.ndarray) -> float:
     return float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b)))
 
@@ -69,17 +66,18 @@ def rank_candidates_by_embedding(
         return candidates
 
     client = OpenAI()
+    embedding_model = get_openai_embedding_model()
 
     project_response = client.embeddings.create(
         input=[project_description],
-        model=EMBEDDING_MODEL,
+        model=embedding_model,
     )
     project_embedding = np.array(project_response.data[0].embedding)
 
     candidate_texts = [build_candidate_text(c) for c in candidates]
     candidate_response = client.embeddings.create(
         input=candidate_texts,
-        model=EMBEDDING_MODEL,
+        model=embedding_model,
     )
     candidate_embeddings = [
         np.array(item.embedding) for item in candidate_response.data
@@ -92,6 +90,23 @@ def rank_candidates_by_embedding(
 
     scored.sort(key=lambda x: x[0], reverse=True)
     return [c for _, c in scored[:top_n]]
+
+
+def validate_team_options(
+    result: TeamGenerationResponse,
+    valid_candidate_ids: set[str],
+) -> None:
+    for option in result.options:
+        invalid_ids = [
+            member.user_id
+            for member in option.selected_members
+            if member.user_id not in valid_candidate_ids
+        ]
+        if invalid_ids:
+            joined = ", ".join(invalid_ids)
+            raise ValueError(
+                f"Generated team option '{option.option_name}' includes unknown candidate ID(s): {joined}."
+            )
 
 
 def generate_team_options(
@@ -132,7 +147,7 @@ Generate exactly 3 distinct team options (Lean, Balanced, Premium). For each, se
     client = OpenAI()
 
     response = client.responses.parse(
-        model="gpt-5.4",
+        model=get_openai_model(),
         input=[
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_content},
@@ -145,5 +160,7 @@ Generate exactly 3 distinct team options (Lean, Balanced, Premium). For each, se
         raise ValueError(
             "Failed to generate team options: no structured output returned"
         )
+
+    validate_team_options(parsed, {c.id for c in ranked})
 
     return parsed

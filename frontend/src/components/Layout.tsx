@@ -29,9 +29,9 @@ export function Layout() {
       >
         <div className={`flex items-center h-14 px-4 border-b border-border ${collapsed ? "justify-center" : "gap-2.5"}`}>
           <img
-            src={collapsed ? "/logo.png" : "/imagotipo.png"}
+            src={collapsed ? "/logo.png" : theme === "dark" ? "/imagotipo-dark.png" : "/imagotipo.png"}
             alt="SynergyX"
-            className={`flex-shrink-0 ${collapsed ? "h-7 w-7 object-contain" : "h-8 object-contain"}`}
+            className={`flex-shrink-0 ${collapsed ? "h-7 w-7 object-contain" : "h-9 object-contain"}`}
           />
         </div>
 

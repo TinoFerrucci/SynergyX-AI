@@ -1,4 +1,6 @@
 import json
+import logging
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session, select
@@ -10,15 +12,18 @@ from app.schemas import (
     TeamGenerationRequest,
     TeamGenerationResponse,
 )
-from app.services.matching import generate_team_options
+from app.services.ai_errors import openai_error_to_http_exception
+from app.services.matching import generate_team_options, validate_team_options
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
+SessionDep = Annotated[Session, Depends(get_session)]
 
 
 @router.post("/generate-options", response_model=TeamGenerationResponse)
 def generate_options(
     request: TeamGenerationRequest,
-    session: Session = Depends(get_session),
+    session: SessionDep,
 ):
     statement = select(UserProfile)
     all_profiles = session.exec(statement).all()
@@ -42,6 +47,7 @@ def generate_options(
             )
         )
 
+    candidate_ids = {c.id for c in candidates}
     try:
         result = generate_team_options(
             project_description=request.project_description,
@@ -49,7 +55,11 @@ def generate_options(
             focus=request.focus,
             candidates=candidates,
         )
+        validate_team_options(result, candidate_ids)
+    except ValueError as e:
+        logger.warning("Invalid team generation output: %s", e)
+        raise HTTPException(status_code=502, detail=str(e)) from e
     except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Team generation failed: {str(e)}")
+        raise openai_error_to_http_exception(e, context="Team generation") from e
 
     return result

@@ -94,7 +94,7 @@ kill_port "$FRONTEND_PORT"
 ok "Ports $BACKEND_PORT and $FRONTEND_PORT are free"
 
 # ── 3. Validate API key ───────────────────────────────────────────────────────
-if [ -z "${OPENAI_API_KEY:-}" ] || [ "$OPENAI_API_KEY" = "your_openai_api_key_here" ]; then
+if [ -z "${OPENAI_API_KEY:-}" ] || [ "$OPENAI_API_KEY" = "your_openai_api_key_here" ] || [ "$OPENAI_API_KEY" = "your-openai-api-key-here" ]; then
     warn "OPENAI_API_KEY is not set. AI features will fail."
     warn "Set your key in .env or backend/.env and re-run."
 fi
